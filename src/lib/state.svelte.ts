@@ -17,9 +17,15 @@ export const useTheme = () => {
     get resolved() {
       return context.resolvedTheme;
     },
-    themes: context.themes,
-    forcedTheme: context.forcedTheme,
-    systemTheme: context.systemTheme,
+    get themes() {
+      return context.themes;
+    },
+    get forcedTheme() {
+      return context.forcedTheme;
+    },
+    get systemTheme() {
+      return context.systemTheme;
+    },
     set: context.setTheme,
   };
 };

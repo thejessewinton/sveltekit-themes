@@ -3,14 +3,14 @@ import type { SvelteHTMLElements } from 'svelte/elements';
 
 export interface ThemeContextProps {
   themes: string[];
-  forcedTheme?: string | undefined;
-  setTheme: (theme: string) => void;
-  theme?: string;
-  resolvedTheme?: string | undefined;
-  systemTheme?: 'dark' | 'light' | undefined;
+  forcedTheme: string | undefined;
+  setTheme: (theme: string | ((current: string) => string)) => void;
+  theme: string;
+  resolvedTheme: string;
+  systemTheme: 'dark' | 'light' | undefined;
 }
 
-interface ValueObject {
+export interface ValueObject {
   [themeName: string]: string;
 }
 
@@ -34,5 +34,13 @@ export interface ThemeProviderProps {
   value?: ValueObject;
   nonce?: string;
   scriptProps?: ScriptProps;
+  cookie?: boolean;
   children: Snippet;
+}
+
+export interface ServerHandleOptions {
+  cookieName?: string;
+  attribute?: Attribute | Attribute[];
+  defaultTheme?: string;
+  value?: ValueObject;
 }

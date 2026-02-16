@@ -71,7 +71,9 @@
         }
 
         if (enableColorScheme) {
-          const colorScheme = (theme === 'dark' || theme === 'light') ? theme : null;
+          var colorSchemes = ['light', 'dark'];
+          var fallback = colorSchemes.indexOf(defaultTheme) !== -1 ? defaultTheme : null;
+          var colorScheme = colorSchemes.indexOf(theme) !== -1 ? theme : fallback;
           if (colorScheme) d.style.colorScheme = colorScheme;
         }
 

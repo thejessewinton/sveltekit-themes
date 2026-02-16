@@ -40,9 +40,8 @@
     };
   };
 
-  const getSystemTheme = $derived(() =>
-    isDarkPreferred.current ? 'dark' : 'light'
-  );
+  const getSystemTheme = (): 'dark' | 'light' =>
+    isDarkPreferred.current ? 'dark' : 'light';
 
   const colorSchemes = ['light', 'dark'];
 
@@ -50,6 +49,13 @@
     if (isServer) return;
     try {
       localStorage.setItem(storageKey, value);
+    } catch {}
+  };
+
+  const saveToCookie = (name: string, value: string) => {
+    if (isServer) return;
+    try {
+      document.cookie = `${name}=${encodeURIComponent(value)};path=/;max-age=${60 * 60 * 24 * 365};SameSite=Lax`;
     } catch {}
   };
 
@@ -66,6 +72,7 @@
     children,
     nonce,
     scriptProps,
+    cookie = false,
   }: ThemeProviderProps = $props();
 
   let theme = $state(getTheme(storageKey, defaultTheme) || defaultTheme);
@@ -74,14 +81,10 @@
   const attrs = !value ? themes : Object.values(value);
 
   const setTheme = (newValue: string | ((current: string) => string)) => {
-    if (typeof newValue === 'function') {
-      const result = newValue(theme);
-      theme = result;
-      saveToLS(storageKey, result);
-    } else {
-      theme = newValue;
-      saveToLS(storageKey, newValue);
-    }
+    const resolved = typeof newValue === 'function' ? newValue(theme) : newValue;
+    theme = resolved;
+    saveToLS(storageKey, resolved);
+    if (cookie) saveToCookie(storageKey, resolved);
   };
 
   setContext<ThemeContextProps>(THEME_CONTEXT_KEY, {
@@ -92,23 +95,17 @@
       return resolvedTheme;
     },
     setTheme,
-    forcedTheme,
+    get forcedTheme() {
+      return forcedTheme;
+    },
     themes,
     get systemTheme() {
-      return (enableSystem ? resolvedTheme : undefined) as
-        | 'light'
-        | 'dark'
-        | undefined;
+      return enableSystem ? getSystemTheme() : undefined;
     },
   });
 
-  const applyTheme = (theme?: string) => {
-    let resolved = theme;
+  const applyTheme = (resolved: string | undefined) => {
     if (!resolved) return;
-
-    if (theme === 'system' && enableSystem) {
-      resolved = getSystemTheme();
-    }
 
     const name = value ? value[resolved] : resolved;
     const enable = disableTransitionOnChange ? disableAnimation(nonce) : null;
@@ -142,16 +139,13 @@
     enable?.();
   };
 
+  // Single effect: tracks forcedTheme (prop) and resolvedTheme ($derived from theme + system pref)
   $effect(() => {
-    applyTheme(forcedTheme ?? theme);
+    const themeToApply = forcedTheme ?? resolvedTheme;
+    applyTheme(themeToApply);
   });
 
-  $effect(() => {
-    if (theme === 'system' && enableSystem && !forcedTheme) {
-      applyTheme('system');
-    }
-  });
-
+  // Cross-tab sync via storage events
   $effect(() => {
     const handleStorage = (e: StorageEvent) => {
       if (e.key !== storageKey) return;
